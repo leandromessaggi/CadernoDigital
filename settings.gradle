@@ -1,2 +1,2 @@
-rootProject.name = "CadernoDigital"
+rootProject.name = 'CadernoDigital'
 include ':app'

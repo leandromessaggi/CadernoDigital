@@ -1,0 +1,4 @@
+#Mon Dec 15 16:21:46 BRT 2025
+base.0=C\:\\Users\\Public\\Documents\\CadernoDigital\\app\\build\\intermediates\\dex\\debugAndroidTest\\mergeProjectDexDebugAndroidTest\\0\\classes.dex
+path.0=0/classes.dex
+renamed.0=classes.dex

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item
+        android:id="@+id/action_salvar"
+        android:title="Salvar"
+        android:icon="@android:drawable/ic_menu_save"
+        app:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/action_traco"
+        android:title="Traço"
+        android:icon="@android:drawable/ic_menu_edit"
+        app:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/action_limpar"
+        android:title="Limpar Tela" />
+
+    <item
+        android:id="@+id/action_texto"
+        android:title="Adicionar Texto" />
+
+    <item
+        android:id="@+id/action_remover_fundo"
+        android:title="Remover Fundo" />
+
+    <item
+        android:id="@+id/action_fundo"
+        android:title="Alternar Fundo (Pautado/Branco)" />
+
+</menu>

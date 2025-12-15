@@ -1,0 +1,18 @@
+R_DEF: Internal format may change without notice
+local
+id action_fundo
+id action_limpar
+id action_remover_fundo
+id action_salvar
+id action_texto
+id action_traco
+id drawing_view
+id fab_abrir
+id imageView
+id nextPageBtn
+id pdfImageView
+id toolbar
+layout activity_image_viewer
+layout activity_main
+layout activity_pdf_viewer
+menu main_menu

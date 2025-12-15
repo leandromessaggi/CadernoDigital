@@ -1,0 +1,5 @@
+com.leandro.cadernodigital.test.app-androidTest-0 C:\Users\Public\Documents\CadernoDigital\app\build\generated\res\resValues\androidTest\debug
+com.leandro.cadernodigital.test.app-updated_navigation_xml-1 C:\Users\Public\Documents\CadernoDigital\app\build\generated\updated_navigation_xml\debugAndroidTest
+com.leandro.cadernodigital.test.app-mergeDebugAndroidTestResources-2 C:\Users\Public\Documents\CadernoDigital\app\build\intermediates\incremental\debugAndroidTest\mergeDebugAndroidTestResources\merged.dir
+com.leandro.cadernodigital.test.app-mergeDebugAndroidTestResources-3 C:\Users\Public\Documents\CadernoDigital\app\build\intermediates\incremental\debugAndroidTest\mergeDebugAndroidTestResources\stripped.dir
+com.leandro.cadernodigital.test.app-debugAndroidTest-4 C:\Users\Public\Documents\CadernoDigital\app\build\intermediates\merged_res\debugAndroidTest\mergeDebugAndroidTestResources
