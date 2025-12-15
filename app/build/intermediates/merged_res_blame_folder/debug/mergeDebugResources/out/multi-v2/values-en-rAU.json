@@ -1,7 +1,7 @@
 {
     "logs": [
         {
-            "outputFile": "com.leandro.cadernodigital.app-mergeDebugResources-37:/values-en-rAU/values-en-rAU.xml",
+            "outputFile": "com.leandro.cadernodigital.app-mergeDebugResources-28:/values-en-rAU/values-en-rAU.xml",
             "map": [
                 {
                     "source": "C:\\Users\\Nicholas\\.gradle\\caches\\8.13\\transforms\\216be830828577fabecb8a72cfab851f\\transformed\\appcompat-1.7.1\\res\\values-en-rAU\\values-en-rAU.xml",

@@ -1,7 +1,7 @@
 {
     "logs": [
         {
-            "outputFile": "com.leandro.cadernodigital.app-mergeDebugResources-37:/values-en-rIN/values-en-rIN.xml",
+            "outputFile": "com.leandro.cadernodigital.app-mergeDebugResources-28:/values-en-rIN/values-en-rIN.xml",
             "map": [
                 {
                     "source": "C:\\Users\\Nicholas\\.gradle\\caches\\8.13\\transforms\\05ce305d9667e78e12c3a77e8464d5d9\\transformed\\core-1.17.0\\res\\values-en-rIN\\values-en-rIN.xml",

@@ -12,16 +12,15 @@ import android.os.ParcelFileDescriptor
 import android.provider.MediaStore
 import android.text.InputType
 import android.view.Gravity
-import android.view.Menu
-import android.view.MenuItem
+import android.widget.Button
 import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.widget.Toolbar
-import com.google.android.material.floatingactionbutton.FloatingActionButton
 
 class MainActivity : AppCompatActivity() {
 
@@ -37,20 +36,62 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // 1. Infla o novo layout XML
-        setContentView(R.layout.activity_main)
 
-        // 2. Encontra os componentes da nova UI pelos seus IDs
-        drawingView = findViewById(R.id.drawing_view)
-        val toolbar: Toolbar = findViewById(R.id.toolbar)
-        val fab: FloatingActionButton = findViewById(R.id.fab_abrir)
+        val rootLayout = FrameLayout(this)
+        drawingView = DrawingView(this)
+        rootLayout.addView(drawingView, FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
 
-        // 3. Configura a Toolbar como a barra de ações principal
-        setSupportActionBar(toolbar)
-        supportActionBar?.title = "Caderno Digital" // Opcional: Define um título
+        // -- Configuração dos Botões --
+        val leftButtonsLayout = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val fundoBtn = Button(this).apply { text = "Fundo" }
+        val textoBtn = Button(this).apply { text = "Texto" }
+        val tracoBtn = Button(this).apply { text = "Traço" }
+        val removerFundoBtn = Button(this).apply { text = "Remover Fundo" }
+        leftButtonsLayout.addView(fundoBtn)
+        leftButtonsLayout.addView(textoBtn)
+        leftButtonsLayout.addView(tracoBtn)
+        leftButtonsLayout.addView(removerFundoBtn)
 
-        // 4. Configura o listener do botão flutuante
-        fab.setOnClickListener {
+        val rightButtonsLayout = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val limparBtn = Button(this).apply { text = "Limpar" }
+        val abrirBtn = Button(this).apply { text = "Abrir" }
+        val salvarBtn = Button(this).apply { text = "Salvar" }
+        rightButtonsLayout.addView(limparBtn)
+        rightButtonsLayout.addView(abrirBtn)
+        rightButtonsLayout.addView(salvarBtn)
+
+        val leftParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT).apply { gravity = Gravity.TOP or Gravity.START; marginStart = 16; topMargin = 16 }
+        val rightParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT).apply { gravity = Gravity.TOP or Gravity.END; marginEnd = 16; topMargin = 16 }
+        rootLayout.addView(leftButtonsLayout, leftParams)
+        rootLayout.addView(rightButtonsLayout, rightParams)
+        setContentView(rootLayout)
+
+        // -- Lógica dos Botões --
+        limparBtn.setOnClickListener { drawingView.clearCanvas() }
+        removerFundoBtn.setOnClickListener { drawingView.removeBackground() }
+        fundoBtn.setOnClickListener { drawingView.toggleBackgroundStyle() }
+        textoBtn.setOnClickListener { drawingView.setMode(DrawingView.Mode.TEXT); Toast.makeText(this, "Modo Texto Ativado", Toast.LENGTH_SHORT).show() }
+        tracoBtn.setOnClickListener { 
+            drawingView.setMode(DrawingView.Mode.DRAW)
+            val popup = PopupMenu(this, it)
+            popup.menu.add("Fino").setOnMenuItemClickListener { drawingView.setStrokeWidth(4f); true }
+            popup.menu.add("Médio").setOnMenuItemClickListener { drawingView.setStrokeWidth(12f); true }
+            popup.menu.add("Grosso").setOnMenuItemClickListener { drawingView.setStrokeWidth(24f); true }
+            popup.show()
+        }
+
+        drawingView.onTextRequested = { x, y ->
+            showAddTextDialog(x, y)
+        }
+
+        salvarBtn.setOnClickListener { view ->
+            val popup = PopupMenu(this, view)
+            popup.menu.add("Salvar como JPEG").setOnMenuItemClickListener { saveCanvasToGallery(Bitmap.CompressFormat.JPEG); true }
+            popup.menu.add("Salvar como PNG").setOnMenuItemClickListener { saveCanvasToGallery(Bitmap.CompressFormat.PNG); true }
+            popup.show()
+        }
+
+        abrirBtn.setOnClickListener {
             val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
                 type = "*/*"
                 addCategory(Intent.CATEGORY_OPENABLE)
@@ -58,54 +99,26 @@ class MainActivity : AppCompatActivity() {
             }
             getArquivoLauncher.launch(Intent.createChooser(intent, "Escolha um arquivo"))
         }
-
-        // 5. Configura o listener para o pop-up de texto
-        drawingView.onTextRequested = { x, y ->
-            showAddTextDialog(x, y)
-        }
-    }
-
-    // 6. Cria o menu de opções na Toolbar
-    override fun onCreateOptionsMenu(menu: Menu?): Boolean {
-        menuInflater.inflate(R.menu.main_menu, menu)
-        return true
-    }
-
-    // 7. Lida com os cliques nos itens do menu
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        return when (item.itemId) {
-            R.id.action_limpar -> { drawingView.clearCanvas(); true }
-            R.id.action_remover_fundo -> { drawingView.removeBackground(); true }
-            R.id.action_fundo -> { drawingView.toggleBackgroundStyle(); true }
-            R.id.action_texto -> { drawingView.setMode(DrawingView.Mode.TEXT); Toast.makeText(this, "Modo Texto Ativado", Toast.LENGTH_SHORT).show(); true }
-            R.id.action_salvar -> { showSaveMenu(); true }
-            R.id.action_traco -> { showStrokeMenu(); true }
-            else -> super.onOptionsItemSelected(item)
-        }
-    }
-
-    private fun showStrokeMenu() {
-        val anchorView = findViewById<Toolbar>(R.id.toolbar)
-        val popup = PopupMenu(this, anchorView, Gravity.END)
-        popup.menu.add("Fino").setOnMenuItemClickListener { drawingView.setMode(DrawingView.Mode.DRAW); drawingView.setStrokeWidth(4f); true }
-        popup.menu.add("Médio").setOnMenuItemClickListener { drawingView.setMode(DrawingView.Mode.DRAW); drawingView.setStrokeWidth(12f); true }
-        popup.menu.add("Grosso").setOnMenuItemClickListener { drawingView.setMode(DrawingView.Mode.DRAW); drawingView.setStrokeWidth(24f); true }
-        popup.show()
-    }
-
-    private fun showSaveMenu() {
-        val anchorView = findViewById<Toolbar>(R.id.toolbar)
-        val popup = PopupMenu(this, anchorView, Gravity.END)
-        popup.menu.add("Salvar como JPEG").setOnMenuItemClickListener { saveCanvasToGallery(Bitmap.CompressFormat.JPEG); true }
-        popup.menu.add("Salvar como PNG").setOnMenuItemClickListener { saveCanvasToGallery(Bitmap.CompressFormat.PNG); true }
-        popup.show()
     }
 
     private fun showAddTextDialog(x: Float, y: Float) {
-        val editText = EditText(this).apply { inputType = InputType.TYPE_CLASS_TEXT; hint = "Digite seu texto aqui" }
-        AlertDialog.Builder(this).setTitle("Adicionar Texto").setView(editText)
-            .setPositiveButton("Adicionar") { d, _ -> editText.text.toString().takeIf { it.isNotEmpty() }?.let { drawingView.addText(it, x, y) }; d.dismiss() }
-            .setNegativeButton("Cancelar") { d, _ -> d.cancel() }.show()
+        val editText = EditText(this).apply {
+            inputType = InputType.TYPE_CLASS_TEXT
+            hint = "Digite seu texto aqui"
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle("Adicionar Texto")
+            .setView(editText)
+            .setPositiveButton("Adicionar") { dialog, _ ->
+                val text = editText.text.toString()
+                if (text.isNotEmpty()) {
+                    drawingView.addText(text, x, y)
+                }
+                dialog.dismiss()
+            }
+            .setNegativeButton("Cancelar") { dialog, _ -> dialog.cancel() }
+            .show()
     }
 
     private fun loadUriAsBackground(uri: Uri) {
@@ -116,19 +129,20 @@ class MainActivity : AppCompatActivity() {
             }
             drawingView.setBackground(bitmap)
         } catch (e: Exception) {
-            Toast.makeText(this, "Erro ao carregar: ${e.message}", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Erro ao carregar o arquivo: ${e.message}", Toast.LENGTH_LONG).show()
         }
     }
 
     private fun pdfToBitmap(uri: Uri): Bitmap {
         val pfd = contentResolver.openFileDescriptor(uri, "r")!!
-        return PdfRenderer(pfd).use { renderer ->
-            renderer.openPage(0).use { page ->
-                Bitmap.createBitmap(page.width, page.height, Bitmap.Config.ARGB_8888).also {
-                    page.render(it, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                }
-            }
-        }
+        val renderer = PdfRenderer(pfd)
+        val page = renderer.openPage(0)
+        val bitmap = Bitmap.createBitmap(page.width, page.height, Bitmap.Config.ARGB_8888)
+        page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+        page.close()
+        renderer.close()
+        pfd.close()
+        return bitmap
     }
 
     private fun saveCanvasToGallery(format: Bitmap.CompressFormat) {
@@ -136,23 +150,33 @@ class MainActivity : AppCompatActivity() {
         val extension = if (format == Bitmap.CompressFormat.JPEG) "jpg" else "png"
         val mimeType = if (format == Bitmap.CompressFormat.JPEG) "image/jpeg" else "image/png"
 
-        val values = ContentValues().apply {
+        val contentValues = ContentValues().apply {
             put(MediaStore.Images.Media.DISPLAY_NAME, "CadernoDigital_${System.currentTimeMillis()}.$extension")
             put(MediaStore.Images.Media.MIME_TYPE, mimeType)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) put(MediaStore.Images.Media.IS_PENDING, 1)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                put(MediaStore.Images.Media.IS_PENDING, 1)
+            }
         }
 
-        val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+        val resolver = contentResolver
+        val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, contentValues)
+
         uri?.let {
             try {
-                contentResolver.openOutputStream(it)?.use { out -> bitmap.compress(format, 95, out) }
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    values.clear()
-                    values.put(MediaStore.Images.Media.IS_PENDING, 0)
-                    contentResolver.update(it, values, null, null)
+                resolver.openOutputStream(it)?.use { out ->
+                    bitmap.compress(format, if (format == Bitmap.CompressFormat.JPEG) 95 else 100, out)
                 }
-                Toast.makeText(this, "Salvo na galeria!", Toast.LENGTH_SHORT).show()
-            } catch (e: Exception) { Toast.makeText(this, "Erro ao salvar: ${e.message}", Toast.LENGTH_LONG).show() }
-        } ?: Toast.makeText(this, "Erro ao criar arquivo.", Toast.LENGTH_LONG).show()
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    contentValues.clear()
+                    contentValues.put(MediaStore.Images.Media.IS_PENDING, 0)
+                    resolver.update(it, contentValues, null, null)
+                }
+                Toast.makeText(this, "Desenho salvo na galeria!", Toast.LENGTH_SHORT).show()
+            } catch (e: Exception) {
+                Toast.makeText(this, "Erro ao salvar: ${e.message}", Toast.LENGTH_LONG).show()
+            }
+        } ?: run {
+            Toast.makeText(this, "Não foi possível criar o arquivo de imagem.", Toast.LENGTH_LONG).show()
+        }
     }
 }

@@ -1,18 +1,18 @@
 [
     {
-        "merged": "com.leandro.cadernodigital.app-debug-39:/menu_main_menu.xml.flat",
-        "source": "com.leandro.cadernodigital.app-main-41:/menu/main_menu.xml"
+        "merged": "com.leandro.cadernodigital.app-debug-30:/menu_main_menu.xml.flat",
+        "source": "com.leandro.cadernodigital.app-main-32:/menu/main_menu.xml"
     },
     {
-        "merged": "com.leandro.cadernodigital.app-debug-39:/layout_activity_pdf_viewer.xml.flat",
-        "source": "com.leandro.cadernodigital.app-main-41:/layout/activity_pdf_viewer.xml"
+        "merged": "com.leandro.cadernodigital.app-debug-30:/layout_activity_pdf_viewer.xml.flat",
+        "source": "com.leandro.cadernodigital.app-main-32:/layout/activity_pdf_viewer.xml"
     },
     {
-        "merged": "com.leandro.cadernodigital.app-debug-39:/layout_activity_main.xml.flat",
-        "source": "com.leandro.cadernodigital.app-main-41:/layout/activity_main.xml"
+        "merged": "com.leandro.cadernodigital.app-debug-30:/layout_activity_main.xml.flat",
+        "source": "com.leandro.cadernodigital.app-main-32:/layout/activity_main.xml"
     },
     {
-        "merged": "com.leandro.cadernodigital.app-debug-39:/layout_activity_image_viewer.xml.flat",
-        "source": "com.leandro.cadernodigital.app-main-41:/layout/activity_image_viewer.xml"
+        "merged": "com.leandro.cadernodigital.app-debug-30:/layout_activity_image_viewer.xml.flat",
+        "source": "com.leandro.cadernodigital.app-main-32:/layout/activity_image_viewer.xml"
     }
 ]
