@@ -19,16 +19,20 @@ import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var drawingView: DrawingView
+    private val viewModel: DrawingViewModel by viewModels()
 
     private val getArquivoLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
             result.data?.data?.let { uri ->
+                // Salva a URI no ViewModel para que ela sobreviva à rotação
+                viewModel.backgroundUri = uri
                 loadUriAsBackground(uri)
             }
         }
@@ -66,9 +70,16 @@ class MainActivity : AppCompatActivity() {
         rootLayout.addView(rightButtonsLayout, rightParams)
         setContentView(rootLayout)
 
+        // -- Lógica de Restauração --
+        // Restaura o estado completo: desenhos, textos, fundo pautado e a imagem carregada
+        drawingView.restoreState(viewModel.strokes, viewModel.texts)
+        drawingView.currentBackgroundStyle = viewModel.backgroundStyle
+        viewModel.backgroundUri?.let { loadUriAsBackground(it) }
+
+
         // -- Lógica dos Botões --
-        limparBtn.setOnClickListener { drawingView.clearCanvas() }
-        removerFundoBtn.setOnClickListener { drawingView.removeBackground() }
+        limparBtn.setOnClickListener { drawingView.clearCanvas(); viewModel.backgroundUri = null }
+        removerFundoBtn.setOnClickListener { drawingView.removeBackground(); viewModel.backgroundUri = null }
         fundoBtn.setOnClickListener { drawingView.toggleBackgroundStyle() }
         textoBtn.setOnClickListener { drawingView.setMode(DrawingView.Mode.TEXT); Toast.makeText(this, "Modo Texto Ativado", Toast.LENGTH_SHORT).show() }
         tracoBtn.setOnClickListener { 
@@ -80,9 +91,7 @@ class MainActivity : AppCompatActivity() {
             popup.show()
         }
 
-        drawingView.onTextRequested = { x, y ->
-            showAddTextDialog(x, y)
-        }
+        drawingView.onTextRequested = { x, y -> showAddTextDialog(x, y) }
 
         salvarBtn.setOnClickListener { view ->
             val popup = PopupMenu(this, view)
@@ -101,24 +110,21 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun showAddTextDialog(x: Float, y: Float) {
-        val editText = EditText(this).apply {
-            inputType = InputType.TYPE_CLASS_TEXT
-            hint = "Digite seu texto aqui"
-        }
+    override fun onPause() {
+        super.onPause()
+        // Salva o estado completo no ViewModel
+        val (strokes, texts) = drawingView.saveState()
+        viewModel.saveState(strokes, texts, drawingView.currentBackgroundStyle, viewModel.backgroundUri)
+    }
 
-        AlertDialog.Builder(this)
-            .setTitle("Adicionar Texto")
-            .setView(editText)
+    private fun showAddTextDialog(x: Float, y: Float) {
+        val editText = EditText(this).apply { inputType = InputType.TYPE_CLASS_TEXT; hint = "Digite seu texto aqui" }
+        AlertDialog.Builder(this).setTitle("Adicionar Texto").setView(editText)
             .setPositiveButton("Adicionar") { dialog, _ ->
-                val text = editText.text.toString()
-                if (text.isNotEmpty()) {
-                    drawingView.addText(text, x, y)
-                }
+                editText.text.toString().takeIf { it.isNotEmpty() }?.let { drawingView.addText(it, x, y) }
                 dialog.dismiss()
             }
-            .setNegativeButton("Cancelar") { dialog, _ -> dialog.cancel() }
-            .show()
+            .setNegativeButton("Cancelar") { dialog, _ -> dialog.cancel() }.show()
     }
 
     private fun loadUriAsBackground(uri: Uri) {
@@ -129,20 +135,19 @@ class MainActivity : AppCompatActivity() {
             }
             drawingView.setBackground(bitmap)
         } catch (e: Exception) {
-            Toast.makeText(this, "Erro ao carregar o arquivo: ${e.message}", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Erro ao carregar: ${e.message}", Toast.LENGTH_LONG).show()
         }
     }
 
     private fun pdfToBitmap(uri: Uri): Bitmap {
         val pfd = contentResolver.openFileDescriptor(uri, "r")!!
-        val renderer = PdfRenderer(pfd)
-        val page = renderer.openPage(0)
-        val bitmap = Bitmap.createBitmap(page.width, page.height, Bitmap.Config.ARGB_8888)
-        page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-        page.close()
-        renderer.close()
-        pfd.close()
-        return bitmap
+        return PdfRenderer(pfd).use { renderer ->
+            renderer.openPage(0).use { page ->
+                Bitmap.createBitmap(page.width, page.height, Bitmap.Config.ARGB_8888).also {
+                    page.render(it, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                }
+            }
+        }
     }
 
     private fun saveCanvasToGallery(format: Bitmap.CompressFormat) {
@@ -153,9 +158,7 @@ class MainActivity : AppCompatActivity() {
         val contentValues = ContentValues().apply {
             put(MediaStore.Images.Media.DISPLAY_NAME, "CadernoDigital_${System.currentTimeMillis()}.$extension")
             put(MediaStore.Images.Media.MIME_TYPE, mimeType)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                put(MediaStore.Images.Media.IS_PENDING, 1)
-            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) put(MediaStore.Images.Media.IS_PENDING, 1)
         }
 
         val resolver = contentResolver
@@ -163,18 +166,14 @@ class MainActivity : AppCompatActivity() {
 
         uri?.let {
             try {
-                resolver.openOutputStream(it)?.use { out ->
-                    bitmap.compress(format, if (format == Bitmap.CompressFormat.JPEG) 95 else 100, out)
-                }
+                resolver.openOutputStream(it)?.use { out -> bitmap.compress(format, 95, out) }
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     contentValues.clear()
                     contentValues.put(MediaStore.Images.Media.IS_PENDING, 0)
                     resolver.update(it, contentValues, null, null)
                 }
-                Toast.makeText(this, "Desenho salvo na galeria!", Toast.LENGTH_SHORT).show()
-            } catch (e: Exception) {
-                Toast.makeText(this, "Erro ao salvar: ${e.message}", Toast.LENGTH_LONG).show()
-            }
+                Toast.makeText(this, "Salvo na galeria!", Toast.LENGTH_SHORT).show()
+            } catch (e: Exception) { Toast.makeText(this, "Erro ao salvar: ${e.message}", Toast.LENGTH_LONG).show() }
         } ?: run {
             Toast.makeText(this, "Não foi possível criar o arquivo de imagem.", Toast.LENGTH_LONG).show()
         }

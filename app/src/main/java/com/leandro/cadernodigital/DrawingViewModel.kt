@@ -1,16 +1,27 @@
 package com.leandro.cadernodigital
 
-import android.graphics.Path
+import android.net.Uri
 import androidx.lifecycle.ViewModel
-import java.util.ArrayList
 
 class DrawingViewModel : ViewModel() {
-    // Guarda a lista de caminhos (o desenho) para sobreviver a mudanças de configuração (como rotação)
-    val paths = ArrayList<Path>()
 
-    fun savePaths(currentPaths: ArrayList<Path>) {
-        paths.clear()
-        // É crucial salvar cópias dos Paths, não as referências originais
-        paths.addAll(currentPaths.map { Path(it) })
+    // Guarda o estado do desenho (traços e textos)
+    internal var strokes = ArrayList<DrawingView.Stroke>()
+    internal var texts = ArrayList<DrawingView.TextObject>()
+
+    // Novo: Guarda o estado do fundo
+    internal var backgroundStyle: DrawingView.BackgroundStyle = DrawingView.BackgroundStyle.BLANK
+    internal var backgroundUri: Uri? = null
+
+    internal fun saveState(
+        currentStrokes: ArrayList<DrawingView.Stroke>,
+        currentTexts: ArrayList<DrawingView.TextObject>,
+        currentStyle: DrawingView.BackgroundStyle,
+        currentUri: Uri?
+    ) {
+        strokes = ArrayList(currentStrokes)
+        texts = ArrayList(currentTexts)
+        backgroundStyle = currentStyle
+        backgroundUri = currentUri
     }
 }
